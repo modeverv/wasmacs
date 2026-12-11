@@ -48,6 +48,14 @@
       #bin-info { font-size: 10px; color: #78909c; white-space: nowrap; }
       #licences { font-size: 10px; color: #78909c; white-space: nowrap; }
       #xterm-container { flex: 1; overflow: hidden; padding: 2px; }
+    
+      #capture-start { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: #101418; color: #f2f5f8; font-family: system-ui, sans-serif; }
+      #capture-start .card { max-width: 560px; padding: 32px; text-align: center; }
+      #capture-start h1 { font-size: 28px; margin: 0 0 12px; }
+      #capture-start p { font-size: 16px; line-height: 1.5; color: #c9d4df; }
+      #capture-start-btn { font-size: 20px; font-weight: 700; padding: 16px 32px; border: 0; border-radius: 10px; background: #2f7fe0; color: #ffffff; cursor: pointer; margin: 18px 0 10px; }
+      #capture-windowed-btn { background: none; border: 0; color: #9fc3ee; font-size: 15px; text-decoration: underline; cursor: pointer; }
+      #capture-resume { position: fixed; right: 14px; bottom: 14px; z-index: 40; font-size: 15px; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 8px; background: #2f7fe0; color: #ffffff; cursor: pointer; display: none; }
     </style>
   </head>
   <body>
@@ -869,6 +877,43 @@ wasifsInput.addEventListener("change", () => {
   wasifsInput.value = "";
 });
 
+
+// ?start-capture=1: start from a single Start button whose click is
+// the user gesture fullscreen requires; entering fullscreen with
+// Keyboard Lock at start makes Chromium-reserved chords (C-n, C-t,
+// C-w) reach Emacs without asking users to find a capture button
+// mid-session.  Leaving fullscreen shows a Resume button.
+if (pageParams.get("start-capture") === "1") {
+  const overlay = document.querySelector("#capture-start");
+  const resumeBtn = document.querySelector("#capture-resume");
+  overlay.hidden = false;
+  let captureStarted = false;
+  async function enterCapture() {
+    await document.documentElement.requestFullscreen();
+    if (navigator.keyboard && navigator.keyboard.lock) {
+      await navigator.keyboard.lock();
+    }
+  }
+  async function beginCapture(withCapture) {
+    if (captureStarted) return;
+    captureStarted = true;
+    if (withCapture) {
+      try { await enterCapture(); }
+      catch (e) { addLog("info", "start-capture fullscreen failed: " + e.message); }
+    }
+    overlay.hidden = true;
+    startSession();
+  }
+  document.querySelector("#capture-start-btn").addEventListener("click", () => beginCapture(true));
+  document.querySelector("#capture-windowed-btn").addEventListener("click", () => beginCapture(false));
+  resumeBtn.addEventListener("click", async () => {
+    try { await enterCapture(); } catch (e) { /* stay windowed */ }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    resumeBtn.style.display = (captureStarted && !document.fullscreenElement) ? "block" : "none";
+  });
+}
+
 // ?embed=1: this page is the editor inside another page (an iframe of the
 // same origin): no header, start at once.  The embedding page
 //   - passes --eval forms with extra-eval parameters, or, with
@@ -907,5 +952,16 @@ if (pageParams.get("embed") === "1" && pageParams.get("options") === "parent" &&
   startSession();
 }
     </script>
+  
+    <div id="capture-start" hidden>
+      <div class="card">
+        <h1>Emacs in your browser</h1>
+        <p>Emacs starts fullscreen so keys like C-n and C-t reach Emacs
+           instead of the browser. Hold Esc to leave fullscreen.</p>
+        <button id="capture-start-btn">Start Emacs</button><br>
+        <button id="capture-windowed-btn">Start without fullscreen</button>
+      </div>
+    </div>
+    <button id="capture-resume">Resume fullscreen (capture keys)</button>
   </body>
 </html>
