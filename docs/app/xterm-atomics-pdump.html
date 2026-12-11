@@ -909,6 +909,7 @@ if (pageParams.get("start-capture") === "1") {
         catch (e) { addLog("info", "start-capture fullscreen failed: " + e.message); }
       }
       overlay.hidden = true;
+      overlay.style.display = "none";
       startSession();
     } catch (e) {
       captureStarted = false;
