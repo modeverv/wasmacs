@@ -94,7 +94,7 @@ const keysBtn   = document.querySelector("#keys-btn");
 // Keyboard Lock API delivers them to the page while fullscreen.
 keysBtn.addEventListener("click", async () => {
   try {
-    await document.querySelector(".shell").requestFullscreen();
+    await document.documentElement.requestFullscreen();
     if (navigator.keyboard?.lock) {
       await navigator.keyboard.lock();
       statusEl.textContent = "fullscreen: keys captured for Emacs (hold Esc to exit)";
@@ -102,7 +102,7 @@ keysBtn.addEventListener("click", async () => {
       statusEl.textContent = "fullscreen (keyboard lock unsupported in this browser)";
     }
   } catch (e) {
-    statusEl.textContent = "fullscreen/keyboard lock failed: " + e.message;
+    statusEl.textContent = "fullscreen/keyboard lock failed: " + e.message + " (try pressing F11 first, then this button)";
   }
   container.querySelector("textarea")?.focus();
 });
