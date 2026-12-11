@@ -891,18 +891,28 @@ if (pageParams.get("start-capture") === "1") {
   async function enterCapture() {
     await document.documentElement.requestFullscreen();
     if (navigator.keyboard && navigator.keyboard.lock) {
-      await navigator.keyboard.lock();
+      // Bound the lock wait: lock() can stay pending until fullscreen
+      // fully engages, which would stall the start.
+      await Promise.race([
+        navigator.keyboard.lock(),
+        new Promise((resolve) => setTimeout(resolve, 800)),
+      ]);
     }
   }
   async function beginCapture(withCapture) {
     if (captureStarted) return;
     captureStarted = true;
-    if (withCapture) {
-      try { await enterCapture(); }
-      catch (e) { addLog("info", "start-capture fullscreen failed: " + e.message); }
+    try {
+      if (withCapture) {
+        try { await enterCapture(); }
+        catch (e) { addLog("info", "start-capture fullscreen failed: " + e.message); }
+      }
+      overlay.hidden = true;
+      startSession();
+    } catch (e) {
+      captureStarted = false;
+      addLog("error", "start-capture start failed: " + e.message);
     }
-    overlay.hidden = true;
-    startSession();
   }
   document.querySelector("#capture-start-btn").addEventListener("click", () => beginCapture(true));
   document.querySelector("#capture-windowed-btn").addEventListener("click", () => beginCapture(false));
