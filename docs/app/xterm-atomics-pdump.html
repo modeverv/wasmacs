@@ -27,8 +27,8 @@
       #status.generating { color: #ff9800; }
       #status.error { color: #f44336; }
       .btn {
-        padding: 4px 10px; border: none; border-radius: 3px; cursor: pointer;
-        font-size: 11px; color: #fff; white-space: nowrap;
+        padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer;
+        font-size: 14px; color: #fff; white-space: nowrap;
       }
       .btn:disabled { opacity: 0.4; cursor: default; }
       .btn-start { background: #1976d2; }
@@ -64,6 +64,7 @@
         <span id="import-status" style="font-size:10px;color:#ce93d8"></span>
         <button id="export-btn" class="btn btn-export" type="button">Export .wasifs</button>
         <button id="log-btn" class="btn" style="background:#37474f" type="button">Log ▾</button>
+        <button id="keys-btn" class="btn" style="background:#455a64" type="button">Fullscreen + capture keys</button>
         <span id="bin-info">—</span>
         <a id="licences" href="../licenses/NOTICE.txt" target="_blank" rel="noopener">licences and source</a>
       </div>
@@ -87,6 +88,24 @@ const importStatus = document.querySelector("#import-status");
 const container = document.querySelector("#xterm-container");
 const debugPanel = document.querySelector("#debug-panel");
 const binInfo   = document.querySelector("#bin-info");
+const keysBtn   = document.querySelector("#keys-btn");
+
+// Capture browser-reserved chords (C-n, C-t, C-w, ...) for Emacs:
+// Keyboard Lock API delivers them to the page while fullscreen.
+keysBtn.addEventListener("click", async () => {
+  try {
+    await document.querySelector(".shell").requestFullscreen();
+    if (navigator.keyboard?.lock) {
+      await navigator.keyboard.lock();
+      statusEl.textContent = "fullscreen: keys captured for Emacs (hold Esc to exit)";
+    } else {
+      statusEl.textContent = "fullscreen (keyboard lock unsupported in this browser)";
+    }
+  } catch (e) {
+    statusEl.textContent = "fullscreen/keyboard lock failed: " + e.message;
+  }
+  container.querySelector("textarea")?.focus();
+});
 
 // ── IndexedDB wasifs helpers (main page) ───────────────────────
 const WASIFS_KEY     = "wasmacs:user-filesystem.wasifs:v1";
