@@ -900,14 +900,12 @@ if (pageParams.get("start-capture") === "1") {
       ]);
     }
   }
-  async function beginCapture(withCapture) {
+  async function beginCapture() {
     if (captureStarted) return;
     captureStarted = true;
     try {
-      if (withCapture) {
-        try { await enterCapture(); }
-        catch (e) { addLog("info", "start-capture fullscreen failed: " + e.message); }
-      }
+      try { await enterCapture(); }
+      catch (e) { addLog("info", "start-capture fullscreen failed: " + e.message); }
       overlay.hidden = true;
       overlay.style.display = "none";
       startSession();
@@ -916,8 +914,7 @@ if (pageParams.get("start-capture") === "1") {
       addLog("error", "start-capture start failed: " + e.message);
     }
   }
-  document.querySelector("#capture-start-btn").addEventListener("click", () => beginCapture(true));
-  document.querySelector("#capture-windowed-btn").addEventListener("click", () => beginCapture(false));
+  document.querySelector("#capture-start-btn").addEventListener("click", () => beginCapture());
   resumeBtn.addEventListener("click", async () => {
     try { await enterCapture(); } catch (e) { /* stay windowed */ }
   });
@@ -970,8 +967,7 @@ if (pageParams.get("embed") === "1" && pageParams.get("options") === "parent" &&
         <h1>Emacs in your browser</h1>
         <p>Emacs starts fullscreen so keys like C-n and C-t reach Emacs
            instead of the browser. Hold Esc to leave fullscreen.</p>
-        <button id="capture-start-btn">Start Emacs</button><br>
-        <button id="capture-windowed-btn">Start without fullscreen</button>
+        <button id="capture-start-btn">Start Emacs</button>
       </div>
     </div>
     <button id="capture-resume">Resume fullscreen (capture keys)</button>
