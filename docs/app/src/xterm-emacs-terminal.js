@@ -351,11 +351,41 @@ export function metaKeyEventToBytes(event) {
   return null;
 }
 
+// Modified special keys (arrows, Home/End, PgUp/PgDn, Insert/Delete,
+// F1-F12) as xterm CSI sequences with the standard modifier parameter
+// (1 + Shift + 2*Alt + 4*Ctrl; Meta counts as Alt for Emacs).  Without
+// this, modified arrows fall through to xterm.js defaults whose
+// modifier encoding Emacs does not reliably decode as M-/C- keys.
+const SPECIAL_KEY_SEQUENCES = {
+  ArrowUp: "A", ArrowDown: "B", ArrowRight: "C", ArrowLeft: "D",
+  Home: "H", End: "F",
+  Insert: "2~", Delete: "3~", PageUp: "5~", PageDown: "6~",
+  F1: "P", F2: "Q", F3: "R", F4: "S",
+  F5: "15~", F6: "17~", F7: "18~", F8: "19~",
+  F9: "20~", F10: "21~", F11: "23~", F12: "24~",
+};
+
+export function specialKeyEventToBytes(event) {
+  const seq = SPECIAL_KEY_SEQUENCES[event?.key];
+  if (!seq) return null;
+  const mod = 1
+    + (event.shiftKey ? 1 : 0)
+    + ((event.altKey || event.metaKey) ? 2 : 0)
+    + (event.ctrlKey ? 4 : 0);
+  if (mod === 1) return null; // unmodified: plain handling below
+  const body = seq.endsWith("~")
+    ? `\x1b[${seq.slice(0, -1)};${mod}~`
+    : `\x1b[1;${mod}${seq}`;
+  return Array.from(new TextEncoder().encode(body));
+}
+
 export function terminalKeyEventToBytes(event) {
   const controlBytes = controlKeyEventToBytes(event);
   if (controlBytes) return controlBytes;
   const metaBytes = metaKeyEventToBytes(event);
   if (metaBytes) return metaBytes;
+  const specialBytes = specialKeyEventToBytes(event);
+  if (specialBytes) return specialBytes;
   if (event?.ctrlKey || event?.altKey || event?.metaKey) return null;
   if (event?.key === "Escape") return [27];
   if (event?.key === "Backspace") return [127];
